@@ -1,0 +1,13 @@
+{
+  "name": "紫藤待办 · 订单执行清单",
+  "short_name": "紫藤待办",
+  "description": "支持自然语言、语音输入和多端访问的订单执行待办清单",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8f6ff",
+  "theme_color": "#8b6ee8",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

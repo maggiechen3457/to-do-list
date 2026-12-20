@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#8b6ee8" />
+  <meta name="description" content="支持自然语言、语音输入和多端访问的订单执行待办清单" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>紫藤待办 · 订单执行清单</title>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">✓</div>
+        <div>
+          <p class="eyebrow">ORDER FLOW</p>
+          <h1>紫藤待办</h1>
+          <p class="subtitle">订单、采购与设备事项统一跟进</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="connection-pill" id="connectionState"><i></i> 本机模式</span>
+        <span class="save-pill" id="saveState" aria-live="polite">已自动保存</span>
+        <button class="assistant-toggle" id="assistantToggle" type="button">打开智能助手</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="todo-column">
+        <section class="glass-panel composer-panel" aria-label="添加任务">
+          <form class="task-form" id="addForm">
+            <label class="field field-wide">
+              <span>任务名称</span>
+              <input id="taskTitle" maxlength="100" placeholder="例如：确认设备订舱资料" required autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>截止日期</span>
+              <input id="taskDueDate" type="date" />
+            </label>
+            <label class="field">
+              <span>优先级</span>
+              <select id="taskPriority">
+                <option value="high">高</option>
+                <option value="medium" selected>中</option>
+                <option value="low">低</option>
+              </select>
+            </label>
+            <button class="primary-button" type="submit">添加任务</button>
+          </form>
+          <button class="quick-assistant" id="quickAssistant" type="button">
+            <span class="sparkle">✦</span>
+            也可以直接说：“添加明天截止的设备付款，高优先级”
+          </button>
+        </section>
+
+        <section class="summary-grid" aria-label="任务统计">
+          <article class="glass-panel summary-card">
+            <span class="summary-icon purple">全</span>
+            <div><strong id="totalCount">0</strong><span>全部任务</span></div>
+          </article>
+          <article class="glass-panel summary-card">
+            <span class="summary-icon blue">待</span>
+            <div><strong id="pendingCount">0</strong><span>待完成</span></div>
+          </article>
+          <article class="glass-panel summary-card">
+            <span class="summary-icon green">完</span>
+            <div><strong id="completedCount">0</strong><span>已完成</span></div>
+          </article>
+          <article class="glass-panel summary-card">
+            <span class="summary-icon rose">期</span>
+            <div><strong id="overdueCount">0</strong><span>已逾期</span></div>
+          </article>
+        </section>
+
+        <section class="glass-panel list-panel">
+          <div class="toolbar">
+            <label class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="searchInput" type="search" placeholder="搜索任务名称" aria-label="搜索任务" />
+            </label>
+            <div class="status-tabs" aria-label="完成状态筛选">
+              <button class="status-tab active" type="button" data-status="all">全部</button>
+              <button class="status-tab" type="button" data-status="pending">待完成</button>
+              <button class="status-tab" type="button" data-status="completed">已完成</button>
+            </div>
+            <select id="priorityFilter" aria-label="按优先级筛选">
+              <option value="all">全部优先级</option>
+              <option value="high">高优先级</option>
+              <option value="medium">中优先级</option>
+              <option value="low">低优先级</option>
+            </select>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </section>
+      </section>
+
+      <aside class="assistant-panel glass-panel" id="assistantPanel" aria-label="智能助手">
+        <div class="assistant-header">
+          <div>
+            <div class="assistant-title-row">
+              <span class="assistant-avatar">✦</span>
+              <h2>清单智能助手</h2>
+            </div>
+            <p id="modelState">内置自然语言助手</p>
+          </div>
+          <button class="close-assistant" id="closeAssistant" type="button" aria-label="关闭助手">×</button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+          <article class="message assistant-message">
+            <div class="message-avatar">✦</div>
+            <div class="message-bubble">
+              <p>你好，我可以直接帮你管理清单。</p>
+              <p>试试说：“添加后天截止的采购追回，高优先级”或“完成订单整理”。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="prompt-chips" id="promptChips">
+          <button type="button">查看待完成任务</button>
+          <button type="button">添加明天截止的设备查验</button>
+          <button type="button">筛选高优先级</button>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+          <textarea id="chatInput" rows="2" maxlength="500" placeholder="用自然语言添加、完成、编辑或筛选任务…"></textarea>
+          <div class="chat-actions">
+            <button class="mic-button" id="micButton" type="button" title="语音输入" aria-label="语音输入">◉</button>
+            <span class="speech-state" id="speechState"></span>
+            <button class="send-button" type="submit">发送</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="editDialog">
+    <form class="edit-form" id="editForm">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">EDIT TASK</p><h2>编辑任务</h2></div>
+        <button id="cancelEditTop" type="button" aria-label="关闭">×</button>
+      </div>
+      <input id="editTaskId" type="hidden" />
+      <label class="field"><span>任务名称</span><input id="editTitle" maxlength="100" required /></label>
+      <div class="edit-row">
+        <label class="field"><span>截止日期</span><input id="editDueDate" type="date" /></label>
+        <label class="field"><span>优先级</span><select id="editPriority"><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
+      </div>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancelEdit" type="button">取消</button>
+        <button class="primary-button" type="submit">保存修改</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
+</body>
+</html>

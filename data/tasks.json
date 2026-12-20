@@ -1,0 +1,95 @@
+{
+  "revision": 2,
+  "tasks": [
+    {
+      "id": "initial-1",
+      "title": "订单整理",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 1,
+      "updatedAt": 1
+    },
+    {
+      "id": "initial-2",
+      "title": "订单归类",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 2,
+      "updatedAt": 2
+    },
+    {
+      "id": "initial-3",
+      "title": "订单原料采购",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 3,
+      "updatedAt": 3
+    },
+    {
+      "id": "initial-4",
+      "title": "订单辅料采购",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 4,
+      "updatedAt": 4
+    },
+    {
+      "id": "initial-5",
+      "title": "确认采购交期",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 5,
+      "updatedAt": 5
+    },
+    {
+      "id": "initial-6",
+      "title": "采购追回",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 6,
+      "updatedAt": 6
+    },
+    {
+      "id": "initial-7",
+      "title": "设备查验",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 7,
+      "updatedAt": 7
+    },
+    {
+      "id": "initial-8",
+      "title": "设备订舱",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 8,
+      "updatedAt": 8
+    },
+    {
+      "id": "initial-9",
+      "title": "设备资料",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 9,
+      "updatedAt": 9
+    },
+    {
+      "id": "initial-10",
+      "title": "设备付款",
+      "dueDate": "",
+      "priority": "medium",
+      "completed": false,
+      "createdAt": 10,
+      "updatedAt": 10
+    }
+  ]
+}
