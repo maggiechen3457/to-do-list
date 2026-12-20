@@ -68,6 +68,26 @@ node .\server.mjs
 node .\send-feishu-test.mjs
 ```
 
+### Windows 本机自动运行
+
+在 PowerShell 中进入项目目录，运行：
+
+```powershell
+.\setup-local-reminders.ps1
+```
+
+脚本会在本机提示输入 App ID、App Secret 和接收人标识，发送一条测试私聊，并创建名为 `WisteriaTodoReminder` 的登录自动启动任务。App Secret 会写入已忽略的 `.env.local`，并将文件权限限制为当前 Windows 用户。
+
+如果创建计划任务时出现“拒绝访问”，请使用“以管理员身份运行”的 PowerShell 再执行一次配置脚本。
+
+自动运行日志位于 `wisteria-reminder.log`。停止服务可以执行：
+
+```powershell
+Stop-ScheduledTask -TaskName WisteriaTodoReminder
+```
+
+本机模式下，手机必须连接同一局域网并访问 Node 服务显示的局域网地址，手机任务才能同步到提醒服务。GitHub Pages 链接中的任务仍只保存在手机浏览器本地。
+
 运行提醒逻辑测试：
 
 ```powershell
