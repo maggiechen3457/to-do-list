@@ -1,4 +1,8 @@
-_site/
-*.log
 .DS_Store
 Thumbs.db
+*.log
+_site/
+.env
+.env.*
+!.env.example
+data/reminder-state.json

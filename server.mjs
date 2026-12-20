@@ -3,14 +3,37 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile, writeFile } from "node:fs/promises";
+import {
+  buildReminderMessage,
+  createFeishuNotifier,
+  getReminderDecision
+} from "./reminders.mjs";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = path.join(rootDir, "data", "tasks.json");
-const port = Number(process.env.TODO_PORT || 4174);
+const reminderStateFile = path.join(rootDir, "data", "reminder-state.json");
+
+function readNumberEnv(name, fallback) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+const port = readNumberEnv("TODO_PORT", 4174);
 const host = "0.0.0.0";
 const aiBaseUrl = String(process.env.TODO_AI_BASE_URL || "").replace(/\/$/, "");
 const aiApiKey = String(process.env.TODO_AI_API_KEY || "");
 const aiModel = String(process.env.TODO_AI_MODEL || "");
+const reminderTimeZone = String(process.env.TODO_TIME_ZONE || "Asia/Shanghai");
+const preDueHours = Math.max(0, readNumberEnv("TODO_REMINDER_HOURS", 12));
+const overdueReminderHour = Math.min(23, Math.max(0, readNumberEnv("TODO_OVERDUE_REMINDER_HOUR", 9)));
+const reminderIntervalMs = Math.max(30_000, readNumberEnv("TODO_REMINDER_INTERVAL_MS", 60_000));
+const feishuNotifier = createFeishuNotifier({
+  appId: String(process.env.FEISHU_APP_ID || ""),
+  appSecret: String(process.env.FEISHU_APP_SECRET || ""),
+  receiveId: String(process.env.FEISHU_RECEIVE_ID || ""),
+  receiveIdType: String(process.env.FEISHU_RECEIVE_ID_TYPE || "open_id"),
+  baseUrl: String(process.env.FEISHU_BASE_URL || "https://open.feishu.cn/open-apis")
+});
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -20,6 +43,8 @@ const mimeTypes = {
 };
 
 let snapshot = await loadSnapshot();
+let reminderState = await loadReminderState();
+let reminderCheckRunning = false;
 
 async function loadSnapshot() {
   try {
@@ -33,6 +58,75 @@ async function loadSnapshot() {
 
 async function persistSnapshot() {
   await writeFile(dataFile, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+}
+
+async function loadReminderState() {
+  try {
+    const parsed = JSON.parse(await readFile(reminderStateFile, "utf8"));
+    if (parsed && typeof parsed.tasks === "object") return { tasks: parsed.tasks };
+  } catch {
+    // The reminder state is created after the first successful notification.
+  }
+  return { tasks: {} };
+}
+
+async function persistReminderState() {
+  await writeFile(reminderStateFile, `${JSON.stringify(reminderState, null, 2)}\n`, "utf8");
+}
+
+async function runReminderCheck() {
+  if (!feishuNotifier.enabled || reminderCheckRunning) return;
+  reminderCheckRunning = true;
+  try {
+    const nowMs = Date.now();
+    const entries = [];
+    const activeTaskIds = new Set();
+    for (const task of snapshot.tasks) {
+      activeTaskIds.add(task.id);
+      const decision = getReminderDecision({
+        task,
+        taskState: reminderState.tasks[task.id],
+        nowMs,
+        timeZone: reminderTimeZone,
+        preDueHours,
+        overdueHour: overdueReminderHour
+      });
+      if (decision) entries.push({ task, decision });
+    }
+
+    let stateChanged = false;
+    for (const kind of ["pre_due", "overdue"]) {
+      const matchingEntries = entries.filter((entry) => entry.decision.kind === kind);
+      if (!matchingEntries.length) continue;
+      await feishuNotifier.sendText(buildReminderMessage(kind, matchingEntries, {
+        timeZone: reminderTimeZone,
+        preDueHours
+      }));
+      for (const { task, decision } of matchingEntries) {
+        const taskState = reminderState.tasks[task.id] || {};
+        if (kind === "pre_due") taskState.preDueSentForDueAt = decision.dueKey;
+        if (kind === "overdue") taskState.lastOverdueDate = decision.todayKey;
+        reminderState.tasks[task.id] = taskState;
+        stateChanged = true;
+      }
+      if (stateChanged) {
+        await persistReminderState();
+        stateChanged = false;
+      }
+    }
+
+    for (const taskId of Object.keys(reminderState.tasks)) {
+      if (!activeTaskIds.has(taskId)) {
+        delete reminderState.tasks[taskId];
+        stateChanged = true;
+      }
+    }
+    if (stateChanged) await persistReminderState();
+  } catch (error) {
+    console.error(`飞书提醒检查失败：${error instanceof Error ? error.message : error}`);
+  } finally {
+    reminderCheckRunning = false;
+  }
 }
 
 function sendJson(response, status, body) {
@@ -156,7 +250,17 @@ const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
     if (request.method === "GET" && url.pathname === "/api/config") {
-      sendJson(response, 200, { aiEnabled: Boolean(aiBaseUrl && aiApiKey && aiModel), model: aiModel });
+      sendJson(response, 200, {
+        aiEnabled: Boolean(aiBaseUrl && aiApiKey && aiModel),
+        model: aiModel,
+        reminder: {
+          enabled: feishuNotifier.enabled,
+          channel: "feishu_private",
+          preDueHours,
+          overdueReminderHour,
+          timeZone: reminderTimeZone
+        }
+      });
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/tasks") {
@@ -204,4 +308,12 @@ server.listen(port, host, () => {
   console.log(`紫藤待办已启动：http://127.0.0.1:${port}`);
   for (const address of addresses) console.log(`手机/局域网访问：${address}`);
   console.log(aiBaseUrl && aiApiKey && aiModel ? `在线模型：${aiModel}` : "在线模型：未配置，使用内置自然语言助手");
+  if (feishuNotifier.enabled) {
+    console.log(`飞书个人提醒：已启用（提前 ${preDueHours} 小时，逾期每天 ${String(overdueReminderHour).padStart(2, "0")}:00 后提醒）`);
+    void runReminderCheck();
+    const reminderTimer = setInterval(runReminderCheck, reminderIntervalMs);
+    reminderTimer.unref();
+  } else {
+    console.log("飞书个人提醒：未配置");
+  }
 });

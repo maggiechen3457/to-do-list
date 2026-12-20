@@ -8,6 +8,7 @@
 - 自然语言操作清单
 - 支持浏览器时的中文语音输入
 - 可选的 OpenAI-compatible 模型接口
+- 飞书个人私聊截止提醒
 - Web、手机响应式页面和 PWA 基础能力
 
 ## 启动 Web 服务
@@ -35,6 +36,38 @@ node .\server.mjs
 
 密钥只保存在服务端环境变量中，不会发送到浏览器。
 
+## 配置飞书个人提醒
+
+飞书提醒由 Node 服务端发送，需要服务持续在线。当前默认规则：
+
+- 截止日期按中国时区当天 `23:59` 计算
+- 提前 `12` 小时发送一次个人私聊
+- 逾期任务每天 `09:00` 后合并提醒一次
+- 已完成任务不再提醒
+
+先在飞书开放平台创建企业自建应用，启用机器人并申请发送消息所需权限。应用发布可用后，准备应用的 App ID、App Secret，以及接收人的 Open ID。启动服务前设置：
+
+```powershell
+$env:FEISHU_APP_ID="cli_xxxxxxxxxxxxxxxx"
+$env:FEISHU_APP_SECRET="你的 App Secret"
+$env:FEISHU_RECEIVE_ID="ou_xxxxxxxxxxxxxxxx"
+$env:FEISHU_RECEIVE_ID_TYPE="open_id"
+$env:TODO_TIME_ZONE="Asia/Shanghai"
+$env:TODO_REMINDER_HOURS="12"
+$env:TODO_OVERDUE_REMINDER_HOUR="9"
+node .\server.mjs
+```
+
+也可以使用 `user_id`、`union_id` 或 `email` 作为接收人类型，但标识必须与当前飞书企业和应用匹配。不要将 App Secret 写入代码、提交到 GitHub，或发送到聊天中。
+
+提醒去重状态保存在 `data/reminder-state.json`，该文件已加入 `.gitignore`。只有消息成功发送后才会记录，临时发送失败会在下次检查时重试。
+
+运行提醒逻辑测试：
+
+```powershell
+node --test .\reminders.test.mjs
+```
+
 ## 手机与公网说明
 
 - 局域网访问：直接使用启动日志里的手机地址。
@@ -50,3 +83,4 @@ GitHub Pages 版本支持响应式界面、任务管理、浏览器本地自动�
 - 不同设备之间共享同一份任务数据
 - 服务端模型密钥代理
 - 在线模型接口
+- 飞书个人私聊截止提醒
