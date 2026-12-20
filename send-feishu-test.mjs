@@ -5,7 +5,8 @@ const notifier = createFeishuNotifier({
   appSecret: String(process.env.FEISHU_APP_SECRET || ""),
   receiveId: String(process.env.FEISHU_RECEIVE_ID || ""),
   receiveIdType: String(process.env.FEISHU_RECEIVE_ID_TYPE || "open_id"),
-  baseUrl: String(process.env.FEISHU_BASE_URL || "https://open.feishu.cn/open-apis")
+  baseUrl: String(process.env.FEISHU_BASE_URL || "https://open.feishu.cn/open-apis"),
+  tokenUrl: String(process.env.FEISHU_TOKEN_URL || "https://accounts.feishu.cn/oauth/v3/token")
 });
 
 if (!notifier.enabled) {

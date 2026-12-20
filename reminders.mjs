@@ -139,28 +139,35 @@ export function createFeishuNotifier({
   appSecret,
   receiveId,
   receiveIdType = "open_id",
-  baseUrl = "https://open.feishu.cn/open-apis"
+  baseUrl = "https://open.feishu.cn/open-apis",
+  tokenUrl = "https://accounts.feishu.cn/oauth/v3/token"
 }) {
   const validReceiveIdTypes = new Set(["open_id", "user_id", "union_id", "email"]);
   const normalizedType = validReceiveIdTypes.has(receiveIdType) ? receiveIdType : "open_id";
   const normalizedBaseUrl = String(baseUrl || "").replace(/\/$/, "");
-  const enabled = Boolean(appId && appSecret && receiveId && normalizedBaseUrl);
+  const normalizedTokenUrl = String(tokenUrl || "");
+  const enabled = Boolean(appId && appSecret && receiveId && normalizedBaseUrl && normalizedTokenUrl);
   let accessToken = "";
   let accessTokenExpiresAt = 0;
 
   async function getAccessToken() {
     if (accessToken && Date.now() < accessTokenExpiresAt - 5 * 60 * 1000) return accessToken;
-    const response = await fetch(`${normalizedBaseUrl}/auth/v3/tenant_access_token/internal`, {
+    const response = await fetch(normalizedTokenUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ app_id: appId, app_secret: appSecret })
+      body: JSON.stringify({
+        grant_type: "client_credentials",
+        client_id: appId,
+        client_secret: appSecret
+      })
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok || body.code !== 0 || !body.tenant_access_token) {
+    const returnedToken = body.access_token || body.tenant_access_token;
+    if (!response.ok || (body.code !== undefined && body.code !== 0) || !returnedToken) {
       throw new Error(`飞书鉴权失败：${body.msg || response.status}`);
     }
-    accessToken = body.tenant_access_token;
-    accessTokenExpiresAt = Date.now() + (Number(body.expire) || 7200) * 1000;
+    accessToken = returnedToken;
+    accessTokenExpiresAt = Date.now() + (Number(body.expires_in ?? body.expire) || 7200) * 1000;
     return accessToken;
   }
 
