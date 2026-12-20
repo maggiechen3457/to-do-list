@@ -62,6 +62,12 @@ node .\server.mjs
 
 提醒去重状态保存在 `data/reminder-state.json`，该文件已加入 `.gitignore`。只有消息成功发送后才会记录，临时发送失败会在下次检查时重试。
 
+配置完成后，可以先发送一条测试私聊：
+
+```powershell
+node .\send-feishu-test.mjs
+```
+
 运行提醒逻辑测试：
 
 ```powershell
